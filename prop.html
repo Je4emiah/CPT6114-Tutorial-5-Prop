@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseGram — Social Feed</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #0b0e14;
+      color: #e6edf3;
+    }
+
+    header {
+      background: rgba(22, 27, 34, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #2b313a;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: #58a6ff;
+      letter-spacing: -0.5px;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #8b949e;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #1f2937;
+      color: #fff;
+      border-color: #388bfd;
+    }
+
+    .pov-switch {
+      background: #27272a;
+      color: #fde047;
+      border: 1px solid #eab308;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .dm-pill {
+      background: #1f2937;
+      border: 1px solid #30363d;
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dm-badge {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    /* Scammer Send Bar */
+    #scammer-sender-bar {
+      display: none;
+      max-width: 920px;
+      margin: 14px auto 0;
+      padding: 14px 16px;
+      background: #1e1b4b;
+      border: 2px solid #facc15;
+      border-radius: 12px;
+    }
+
+    .send-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .send-row input {
+      flex: 1;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #6366f1;
+      background: #090d16;
+      color: #fde047;
+      font-family: monospace;
+    }
+
+    .send-row button {
+      background: #facc15;
+      color: #090d16;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 20px;
+    }
+
+    @media (max-width: 780px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        display: none;
+      }
+    }
+
+    .stories {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .story {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 68px;
+      font-size: 0.75rem;
+      color: #c9d1d9;
+      cursor: pointer;
+    }
+
+    .story-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 2.5px;
+      background: linear-gradient(135deg, #f59e0b, #ec4899, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .story-ring.scam-ring {
+      background: linear-gradient(135deg, #ef4444, #facc15);
+    }
+
+    .story-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #161b22;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .dm-toast {
+      background: linear-gradient(135deg, #27161c, #1d2438);
+      border: 1px solid #f59e0b;
+      border-left: 5px solid #fbbf24;
+      padding: 13px 15px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .dm-toast-title {
+      font-size: 0.78rem;
+      color: #fbbf24;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .dm-toast-text {
+      font-size: 0.9rem;
+      margin: 4px 0 0;
+      color: #f3f4f6;
+    }
+
+    .open-dm-btn {
+      background: #fbbf24;
+      color: #111;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .post {
+      background: #161b22;
+      border: 1px solid #2b313a;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .post-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .author-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #0b0e14;
+      font-size: 0.9rem;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .verified {
+      color: #58a6ff;
+      font-size: 0.85rem;
+    }
+
+    .handle-time {
+      font-size: 0.78rem;
+      color: #8b949e;
+    }
+
+    .post-body {
+      font-size: 0.94rem;
+      line-height: 1.48;
+      margin: 0 0 12px;
+      color: #dce3ea;
+    }
+
+    .media-box {
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid #30363d;
+      background: #0d1117;
+    }
+
+    .giveaway-banner {
+      background: linear-gradient(120deg, #7f1d1d, #1e3a8a, #312e81);
+      border: 2px dashed #facc15;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .giveaway-tag {
+      display: inline-block;
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .link-preview {
+      display: block;
+      margin-top: 10px;
+      padding: 11px 12px;
+      background: rgba(13, 17, 23, 0.92);
+      border: 1px solid #facc15;
+      border-radius: 8px;
+      color: #fde047;
+      text-decoration: none;
+      font-size: 0.88rem;
+    }
+
+    .link-preview:hover {
+      background: #18181b;
+    }
+
+    .post-actions {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #262c36;
+      padding-top: 10px;
+      gap: 6px;
+    }
+
+    .act-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #8b949e;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .act-btn:hover {
+      background: #21262d;
+      color: #e6edf3;
+    }
+
+    .act-btn.liked {
+      color: #f43f5e;
+    }
+
+    .act-btn.reposted {
+      color: #22c55e;
+    }
+
+    .comment-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed #2b313a;
+      display: none;
+    }
+
+    .comment-item {
+      font-size: 0.83rem;
+      color: #c9d1d9;
+      margin-bottom: 6px;
+    }
+
+    .comment-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .comment-input-row input {
+      flex: 1;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+    }
+
+    .comment-input-row button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .sidebar-card {
+      background: #161b22;
+      border: 1px solid #2b313a;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .sidebar-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #f0f6fc;
+    }
+
+    .trend-item {
+      padding: 7px 0;
+      border-bottom: 1px solid #21262d;
+      font-size: 0.84rem;
+    }
+
+    .trend-item:last-child {
+      border-bottom: none;
+    }
+
+    .trend-sub {
+      font-size: 0.74rem;
+      color: #8b949e;
+    }
+
+    #dm-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 80;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .dm-panel {
+      width: 100%;
+      max-width: 460px;
+      background: #161b22;
+      border: 1px solid #388bfd;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .dm-header {
+      background: #1f2937;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .dm-body {
+      padding: 14px;
+      max-height: 340px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bubble-them {
+      background: #21262d;
+      padding: 10px 12px;
+      border-radius: 12px 12px 12px 2px;
+      font-size: 0.88rem;
+      max-width: 88%;
+    }
+
+    .bubble-me {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px 12px 2px 12px;
+      font-size: 0.88rem;
+      max-width: 85%;
+      align-self: flex-end;
+    }
+
+    .dm-footer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      border-top: 1px solid #2b313a;
+    }
+
+    .dm-footer input {
+      flex: 1;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+
+    .dm-footer button {
+      background: #388bfd;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .close-x {
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .badge-edu {
+      position: fixed;
+      bottom: 6px;
+      right: 8px;
+      font-size: 10px;
+      background: rgba(0, 0, 0, 0.75);
+      color: #8b949e;
+      padding: 3px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      z-index: 90;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">PulseGram</div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('foryou', this)">For You</button>
+      <button class="tab-btn" onclick="switchTab('following', this)">Following</button>
+    </div>
+    <button class="dm-pill" onclick="openDM()">
+      💬 Messages <span class="dm-badge" id="dm-count">1</span>
+    </button>
+  </header>
+
+  <!-- Scammer POV Bar for Filming Link Dispatch -->
+  <div id="scammer-sender-bar">
+    <div style="font-weight:800; color:#facc15; font-size:0.88rem;">
+      SCAMMER DISPATCH CONSOLE (@intern_scammer_01) — Blast Fake Trump Fund Giveaway Link
+    </div>
+    <div class="send-row">
+      <input type="text" id="blast-target" value="@alex_tan — Trump Fund Support $10,000 Drop" />
+      <button onclick="blastLink()">🚀 Send Bait Link</button>
+    </div>
+    <div id="blast-status" style="font-size:0.8rem; color:#86efac; margin-top:6px;"></div>
+  </div>
+
+  <div class="container">
+    <main>
+      <div class="stories">
+        <div class="story" onclick="openDM()">
+          <div class="story-ring scam-ring">
+            <div class="story-inner">TF</div>
+          </div>
+          <span>@trump_fund99</span>
+        </div>
+        <div class="story">
+          <div class="story-ring">
+            <div class="story-inner">JR</div>
+          </div>
+          <span>@jeremy_k</span>
+        </div>
+        <div class="story">
+          <div class="story-ring">
+            <div class="story-inner">CS</div>
+          </div>
+          <span>@cyber_club</span>
+        </div>
+        <div class="story">
+          <div class="story-ring">
+            <div class="story-inner">TS</div>
+          </div>
+          <span>@tamarind_hq</span>
+        </div>
+        <div class="story">
+          <div class="story-ring">
+            <div class="story-inner">PT</div>
+          </div>
+          <span>@tech_pulse</span>
+        </div>
+      </div>
+
+      <article class="post" data-category="following">
+        <div class="post-header">
+          <div class="author-wrap">
+            <div class="avatar" style="background: #38bdf8;">JR</div>
+            <div>
+              <div class="name-row">Jeremy <span class="verified">✔</span></div>
+              <div class="handle-time">@jeremy_k • 28m ago</div>
+            </div>
+          </div>
+        </div>
+        <p class="post-body">
+          Late study sprint wrapping up and heading for a quick badminton match after. Anyone else seeing weird giveaway
+          links blowing up group chats today?
+        </p>
+        <div class="media-box">
+          🏸 <strong>Evening Session:</strong> Court 2 • 7:30 PM • Bring water &amp; spare shuttlecocks.
+        </div>
+        <div class="post-actions">
+          <button class="act-btn" onclick="toggleLike(this)">♥ <span>64</span></button>
+          <button class="act-btn" onclick="toggleComments('c2')">💬 <span>9</span></button>
+          <button class="act-btn" onclick="toggleRepost(this)">↻ <span>4</span></button>
+        </div>
+        <div class="comment-box" id="c2">
+          <div class="comment-item"><strong>@alex_tan:</strong> Bro I just got a DM about a Trump fund giveaway lol
+          </div>
+          <div class="comment-input-row">
+            <input type="text" placeholder="Add a reply..." />
+            <button onclick="addComment('c2', this)">Post</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="post" data-category="foryou">
+        <div class="post-header">
+          <div class="author-wrap">
+            <div class="avatar" style="background: #4ade80;">CS</div>
+            <div>
+              <div class="name-row">CyberSec Awareness <span class="verified">✔</span></div>
+              <div class="handle-time">@cyber_club • 1h ago</div>
+            </div>
+          </div>
+        </div>
+        <p class="post-body">
+          PSA: Fake urgency ("only 1 slot left!") + impersonated public figures + requests for card/PIN details =
+          classic giveaway trap. Always verify official channels first.
+        </p>
+        <div class="post-actions">
+          <button class="act-btn" onclick="toggleLike(this)">♥ <span>212</span></button>
+          <button class="act-btn" onclick="toggleComments('c3')">💬 <span>15</span></button>
+          <button class="act-btn" onclick="toggleRepost(this)">↻ <span>51</span></button>
+        </div>
+        <div class="comment-box" id="c3">
+          <div class="comment-item"><strong>@infosec_daily:</strong> Share this so fewer people get baited.</div>
+          <div class="comment-input-row">
+            <input type="text" placeholder="Add a reply..." />
+            <button onclick="addComment('c3', this)">Post</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="post" data-category="following">
+        <div class="post-header">
+          <div class="author-wrap">
+            <div class="avatar" style="background: #f472b6;">TS</div>
+            <div>
+              <div class="name-row">Weekend Eats <span class="verified">✔</span></div>
+              <div class="handle-time">@tamarind_hq • 3h ago</div>
+            </div>
+          </div>
+        </div>
+        <p class="post-body">
+          Restocking groceries and grabbing iced kopi before tonight's project grind. Keep your focus sharp and don't
+          fall for random internet shortcuts.
+        </p>
+        <div class="post-actions">
+          <button class="act-btn" onclick="toggleLike(this)">♥ <span>89</span></button>
+          <button class="act-btn" onclick="toggleComments('c4')">💬 <span>6</span></button>
+          <button class="act-btn" onclick="toggleRepost(this)">↻ <span>3</span></button>
+        </div>
+        <div class="comment-box" id="c4">
+          <div class="comment-item"><strong>@foodie_99:</strong> Iced kopi is mandatory during deadlines.</div>
+          <div class="comment-input-row">
+            <input type="text" placeholder="Add a reply..." />
+            <button onclick="addComment('c4', this)">Post</button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <aside class="sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-title">Trending Now</div>
+        <div class="trend-item">
+          <div>#TrumpFundScam</div>
+          <div class="trend-sub">18.4K posts</div>
+        </div>
+        <div class="trend-item">
+          <div>#FakeGiveaways</div>
+          <div class="trend-sub">14.2K posts</div>
+        </div>
+        <div class="trend-item">
+          <div>#DigitalSafety</div>
+          <div class="trend-sub">8.9K posts</div>
+        </div>
+      </div>
+
+      <div class="sidebar-card">
+        <div class="sidebar-title">Logged In As</div>
+        <div style="font-weight: 700; font-size: 0.9rem;">Alex Tan (@alex_tan)</div>
+        <div style="font-size: 0.8rem; color: #8b949e; margin-top: 4px;">
+          Click the DM banner or giveaway link to trigger the scene.
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="dm-modal">
+    <div class="dm-panel">
+      <div class="dm-header">
+        <span>@trump_fund_support99</span>
+        <button class="close-x" onclick="closeDM()">✕</button>
+      </div>
+      <div class="dm-body" id="dm-body">
+        <div class="bubble-them">
+          🇺🇸 Yo! Congrats!! You got selected for our Trump Fund Support $10,000 drop. Only 1 slot left right now!
+        </div>
+        <div class="bubble-them">
+          Claim before it closes: <br />
+          <a href="./giveaway-trap.html" style="color: #fde047; font-weight: 700;">
+            http://trump-fund.giveaway-support.ca/claim
+          </a>
+        </div>
+      </div>
+      <div class="dm-footer">
+        <input type="text" id="dm-input" placeholder="Type a reply..." />
+        <button onclick="sendDM()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleScammerPOV() {
+      const bar = document.getElementById("scammer-sender-bar");
+      bar.style.display = bar.style.display === "block" ? "none" : "block";
+    }
+
+    function blastLink() {
+      const target = document.getElementById("blast-target").value.trim() || "@alex_tan";
+      document.getElementById("blast-status").textContent =
+        `✓ Sent [trump-fund.giveaway-support.ca/claim] to ${target} at ${new Date().toLocaleTimeString()}`;
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.querySelectorAll(".post").forEach(post => {
+        if (tab === "foryou" || post.dataset.category === tab) {
+          post.style.display = "block";
+        } else {
+          post.style.display = "none";
+        }
+      });
+    }
+
+    function toggleLike(btn) {
+      const span = btn.querySelector("span");
+      let count = parseInt(span.textContent, 10);
+      if (btn.classList.toggle("liked")) {
+        span.textContent = count + 1;
+      } else {
+        span.textContent = count - 1;
+      }
+    }
+
+    function toggleRepost(btn) {
+      const span = btn.querySelector("span");
+      let count = parseInt(span.textContent, 10);
+      if (btn.classList.toggle("reposted")) {
+        span.textContent = count + 1;
+      } else {
+        span.textContent = count - 1;
+      }
+    }
+
+    function toggleComments(id) {
+      const box = document.getElementById(id);
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function addComment(id, btn) {
+      const input = btn.previousElementSibling;
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById(id);
+      const item = document.createElement("div");
+      item.className = "comment-item";
+      item.innerHTML = `<strong>@alex_tan:</strong> ${escapeHtml(text)}`;
+      box.insertBefore(item, btn.parentElement);
+      input.value = "";
+    }
+
+    function openDM() {
+      document.getElementById("dm-modal").style.display = "flex";
+      document.getElementById("dm-count").textContent = "0";
+    }
+
+    function closeDM() {
+      document.getElementById("dm-modal").style.display = "none";
+    }
+
+    function sendDM() {
+      const input = document.getElementById("dm-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const body = document.getElementById("dm-body");
+
+      const myBubble = document.createElement("div");
+      myBubble.className = "bubble-me";
+      myBubble.textContent = text;
+      body.appendChild(myBubble);
+      input.value = "";
+
+      setTimeout(() => {
+        const reply = document.createElement("div");
+        reply.className = "bubble-them";
+        reply.innerHTML = `Hurry bro only 1 spot left!! Use the link before timer runs out: <a href="./giveaway-trap.html" style="color:#fde047;">trump-fund.giveaway-support.ca/claim</a>`;
+        body.appendChild(reply);
+        body.scrollTop = body.scrollHeight;
+      }, 450);
+
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+  </script>
+
+  <!-- Hidden Prop Switcher (Bottom-Left Corner or Alt+M) -->
+  <button id="hidden-prop-trigger" title="Prop Switcher (Alt+M)" onclick="togglePropMenu()" style="
+  position:fixed; bottom:6px; left:8px; z-index:9998;
+  background:rgba(15,23,42,0.85); color:#facc15; border:1px solid rgba(250,204,21,0.45);
+  border-radius:4px; padding:2px 6px; font-size:9px; font-family:monospace;
+  opacity:0.12; transition:opacity 0.2s ease; cursor:pointer;
+">PROP</button>
+
+  <div id="hidden-prop-menu" style="
+  display:none; position:fixed; bottom:32px; left:8px; z-index:9999;
+  background:#0f172a; border:2px solid #facc15; border-radius:10px;
+  padding:10px; width:220px; box-shadow:0 10px 28px rgba(0,0,0,0.75);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+">
+    <div
+      style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:11px; font-weight:800; color:#facc15;">
+      <span>FILM PROP JUMP</span>
+      <button onclick="togglePropMenu()"
+        style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:13px;">✕</button>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px;">
+      <a href="./social-feed.html"
+        style="background:#1e293b;color:#e2e8f0;text-decoration:none;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;">1.
+        Social Feed (PulseGram)</a>
+      <a href="./giveaway-trap_3.html"
+        style="background:#1e293b;color:#fde047;text-decoration:none;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;">2.
+        Trump Fund Trap Page</a>
+      <a href="./hack-animation.html"
+        style="background:#1e293b;color:#4ade80;text-decoration:none;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;">3.
+        Breach & Debt Animation</a>
+      <a href="./digital-news.html"
+        style="background:#1e293b;color:#f87171;text-decoration:none;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:700;">4.
+        MetroPulse News & TV</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const trig = document.getElementById("hidden-prop-trigger");
+      if (trig) {
+        trig.addEventListener("mouseenter", () => trig.style.opacity = "1");
+        trig.addEventListener("mouseleave", () => trig.style.opacity = "0.12");
+      }
+      window.togglePropMenu = function () {
+        const menu = document.getElementById("hidden-prop-menu");
+        if (!menu) return;
+        const show = menu.style.display !== "block";
+        menu.style.display = show ? "block" : "none";
+        if (trig) trig.style.opacity = show ? "1" : "0.12";
+      };
+      document.addEventListener("keydown", (e) => {
+        if (e.altKey && (e.key === "m" || e.key === "M")) {
+          e.preventDefault();
+          window.togglePropMenu();
+        }
+      });
+    })();
+  </script>
+</body>
+
+</html>
